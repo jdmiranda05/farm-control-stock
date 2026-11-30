@@ -1,0 +1,64 @@
+# ============================================================================
+#  SISTEMA DE INVENTARIO PARA BOTICAS — orquestación con Docker Compose
+#
+#   ┌──────────────┐   http://localhost:8080   ┌──────────────┐
+#   │  navegador   │ ────────────────────────► │   frontend   │  nginx + React
+#   └──────┬───────┘                           └──────────────┘
+#          │ http://localhost:3000/api
+#          ▼
+#   ┌──────────────┐        HTTPS        ┌──────────────────────────────┐
+#   │   backend    │ ──────────────────► │ Supabase (PostgreSQL + Auth) │
+#   │  NestJS API  │                     │  base de datos en la nube    │
+#   └──────────────┘                     └──────────────────────────────┘
+#
+#  La base de datos NO se contenedoriza: es un servicio administrado
+#  (Supabase) que además provee el inicio de sesión de los usuarios.
+#
+#  USO (desde la raíz del repositorio):
+#    docker compose --env-file apps/frontend/.env up --build -d
+#    docker compose ps
+#    docker compose logs -f backend
+#    docker compose down
+#
+#  --env-file (solo al construir: up --build / build) aporta las variables
+#  PÚBLICAS del frontend (VITE_*) que se incrustan al compilar. Las claves
+#  PRIVADAS del backend se leen de apps/backend/.env solo al ejecutar:
+#  nunca quedan dentro de la imagen.
+# ============================================================================
+name: botica
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    image: ${DOCKERHUB_USUARIO:-botica}/botica-backend:${VERSION:-1.0}
+    container_name: botica-backend
+    env_file:
+      - apps/backend/.env            # SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY
+    environment:
+      PORT: 3000
+      # El navegador abre el frontend en :8080 (Docker) o :5173 (desarrollo)
+      ORIGEN_CORS: http://localhost:8080,http://localhost:5173
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+        # Solo se usan al CONSTRUIR (si faltan, el Dockerfile lo avisa con un
+        # mensaje claro). Así `docker compose ps/logs/down` funcionan sin --env-file.
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+    image: ${DOCKERHUB_USUARIO:-botica}/botica-frontend:${VERSION:-1.0}
+    container_name: botica-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy   # espera a que la API responda
+    restart: unless-stopped

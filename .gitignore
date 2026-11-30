@@ -20,3 +20,6 @@ Thumbs.db
 # Scripts de datos de demostración y sus contraseñas: solo locales, nunca al repositorio
 apps/backend/scripts/demo/
 credenciales-demo.txt
+
+# Claves del backend para ejecutar desde Docker Hub (docker-compose.hub.yml)
+backend.env

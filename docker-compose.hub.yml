@@ -1,0 +1,37 @@
+# ============================================================================
+#  EJECUCIÓN DESDE DOCKER HUB (otro equipo, sin código fuente)
+#
+#  Solo DESCARGA las imágenes publicadas y las ejecuta: no compila nada.
+#  En el otro equipo basta con tener Docker y estos dos archivos:
+#    - docker-compose.hub.yml   (este archivo)
+#    - backend.env              (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY)
+#
+#    DOCKERHUB_USUARIO=su_usuario docker compose -f docker-compose.hub.yml up -d
+#    (PowerShell:  $env:DOCKERHUB_USUARIO="su_usuario"; docker compose -f docker-compose.hub.yml up -d)
+#
+#  Luego abrir http://localhost:8080
+# ============================================================================
+name: botica-hub
+
+services:
+  backend:
+    image: ${DOCKERHUB_USUARIO:?Indique DOCKERHUB_USUARIO}/botica-backend:${VERSION:-1.0}
+    container_name: botica-backend
+    env_file:
+      - backend.env
+    environment:
+      PORT: 3000
+      ORIGEN_CORS: http://localhost:8080
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USUARIO:?Indique DOCKERHUB_USUARIO}/botica-frontend:${VERSION:-1.0}
+    container_name: botica-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

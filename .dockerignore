@@ -1,0 +1,31 @@
+# ============================================================================
+#  Lo que NO entra al contexto de construcción de Docker
+#  (imágenes más livianas, builds más rápidos y SIN secretos dentro)
+# ============================================================================
+
+# Dependencias y compilados: se instalan y compilan DENTRO de la imagen
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Secretos: las claves se pasan al ejecutar el contenedor, nunca se copian
+**/.env
+**/.env.*
+!**/.env.ejemplo
+
+# Datos de demostración y sus contraseñas (solo locales)
+apps/backend/scripts/demo
+
+# Material que no forma parte de la aplicación
+presentacion
+docs
+.git
+.github
+.claude
+.vscode
+.idea
+**/*.log
+README.md
+}
+DOCKER.md
+docker-compose*.yml
